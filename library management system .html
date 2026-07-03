@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Library System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #4f46e5;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* Dashboard Card */
+        .card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.3s;
+            min-width: 200px;
+        }
+
+        input:focus { border-color: var(--primary); }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        button:active { transform: scale(0.98); }
+
+        .btn-add { background: var(--primary); color: white; }
+        .btn-issue { background: #f59e0b; color: white; }
+        .btn-return { background: var(--success); color: white; }
+
+        /* Notification Message */
+        #message {
+            height: 20px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        /* Inventory List */
+        .book-list {
+            list-style: none;
+        }
+
+        .book-item {
+            background: #fff;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 5px solid var(--primary);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+
+        .book-item.issued {
+            border-left-color: #cbd5e1;
+            opacity: 0.6;
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            border-radius: 99px;
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-badge.out {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        @media (max-width: 600px) {
+            .input-group, .btn-group { flex-direction: column; }
+            button { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1><i class="fas fa-book-reader"></i> Library Management System</h1>
+
+    <div class="card">
+        <div id="message"></div>
+        <div class="input-group">
+            <input type="text" id="bookInput" placeholder="Enter book title...">
+        </div>
+        <div class="btn-group">
+            <button class="btn-add" onclick="addBook()"><i class="fas fa-plus"></i> Add Book</button>
+            <button class="btn-issue" onclick="issueBook()"><i class="fas fa-sign-out-alt"></i> Issue Book</button>
+            <button class="btn-return" onclick="returnBook()"><i class="fas fa-undo"></i> Return Book</button>
+        </div>
+    </div>
+
+    <div id="bookContainer">
+        </div>
+</div>
+
+<script>
+    let books = [
+        { id: 101, title: "The Great Gatsby", available: true },
+        { id: 102, title: "Atomic Habits", available: true }
+    ];
+
+    const bookInput = document.getElementById('bookInput');
+    const messageEl = document.getElementById('message');
+    const bookContainer = document.getElementById('bookContainer');
+
+    function showMessage(text, color) {
+        messageEl.textContent = text;
+        messageEl.style.color = color;
+        setTimeout(() => messageEl.textContent = "", 3000);
+    }
+
+    function renderBooks() {
+        bookContainer.innerHTML = "";
+        books.forEach((book, index) => {
+            const div = document.createElement('div');
+            div.className = `book-item ${!book.available ? 'issued' : ''}`;
+            div.innerHTML = `
+                <div>
+                    <strong>${index + 1}. ${book.title}</strong>
+                    <div style="font-size: 0.8rem; color: #64748b;">ID: #${book.id}</div>
+                </div>
+                <span class="status-badge ${!book.available ? 'out' : ''}">
+                    ${book.available ? 'Available' : 'Issued'}
+                </span>
+            `;
+            bookContainer.appendChild(div);
+        });
+    }
+
+    function addBook() {
+        const title = bookInput.value.trim();
+        if (!title) return;
+
+        const exists = books.find(b => b.title.toLowerCase() === title.toLowerCase());
+        if (exists) {
+            alert("This book already exists in the library!");
+            return;
+        }
+
+        const newBook = {
+            id: Math.floor(1000 + Math.random() * 9000),
+            title: title,
+            available: true
+        };
+
+        books.push(newBook);
+        bookInput.value = "";
+        showMessage("Book added successfully", "var(--success)");
+        renderBooks();
+    }
+
+    function issueBook() {
+        const title = bookInput.value.trim();
+        const book = books.find(b => b.title.toLowerCase() === title.toLowerCase());
+
+        if (!book) {
+            alert("Book not found!");
+            return;
+        }
+
+        if (!book.available) {
+            showMessage("Book is already issued", "var(--danger)");
+            return;
+        }
+
+        book.available = false;
+        bookInput.value = "";
+        showMessage("Book issued", "var(--primary)");
+        renderBooks();
+    }
+
+    function returnBook() {
+        const title = bookInput.value.trim();
+        const book = books.find(b => b.title.toLowerCase() === title.toLowerCase());
+
+        if (!book) {
+            alert("Book not found!");
+            return;
+        }
+
+        book.available = true;
+        bookInput.value = "";
+        showMessage("Book returned", "var(--success)");
+        renderBooks();
+    }
+
+    // Initial Render
+    renderBooks();
+</script>
+
+</body>
+</html>
